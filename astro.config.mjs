@@ -8,7 +8,13 @@ const isVercel = !!process.env.VERCEL;
 /**
  * Su Vercel aggiunge all'output di build gli header di sicurezza e il "noindex"
  * per gli indirizzi di anteprima (*.vercel.app), così Google indicizza solo bota.srl.
+ * Su admin.bota.srl la pagina iniziale porta alla dashboard: "/" è la home statica del
+ * sito e Vercel la servirebbe prima di passare dal middleware.
+ * (Attenzione: rewrites/redirects di vercel.json NON vengono applicati con l'output di Astro.)
  */
+const ADMIN_HOST = (
+  process.env.ADMIN_HOST || (process.env.ADMIN_URL ? new URL(process.env.ADMIN_URL).host : '')
+).toLowerCase();
 const vercelRoutes = {
   name: 'bota-vercel-routes',
   hooks: {
@@ -17,7 +23,18 @@ const vercelRoutes = {
       const { readFile, writeFile } = await import('node:fs/promises');
       const file = '.vercel/output/config.json';
       const config = JSON.parse(await readFile(file, 'utf8'));
+      const adminRoutes = ADMIN_HOST
+        ? [
+            {
+              src: '^/$',
+              has: [{ type: 'host', value: ADMIN_HOST.replace(/\./g, '\\.') }],
+              status: 302,
+              headers: { Location: '/dashboard', 'Cache-Control': 'no-store' },
+            },
+          ]
+        : [];
       config.routes = [
+        ...adminRoutes,
         {
           src: '^/(.*)$',
           headers: {

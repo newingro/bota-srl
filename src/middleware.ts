@@ -25,9 +25,12 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   const onAdminHost = !!ADMIN_HOST && host === ADMIN_HOST;
   let path = url.pathname;
 
-  // admin.bota.srl/qualcosa → /admin/qualcosa
-  if (onAdminHost && !isAdminPath(path) && !path.startsWith('/_astro/') && !path.startsWith('/media/') && !path.startsWith('/api/')) {
-    return ctx.rewrite(new URL(`/admin${path === '/' ? '' : path}${url.search}`, url));
+  // admin.bota.srl/qualcosa → /admin/qualcosa  (la dashboard è admin.bota.srl/dashboard:
+  // "/" è la home statica del sito, su Vercel viene rediretta qui da astro.config.mjs)
+  const skip = ['/_astro/', '/_server-islands/', '/_image', '/media/', '/api/'];
+  if (onAdminHost && !isAdminPath(path) && !skip.some((s) => path.startsWith(s))) {
+    const target = path === '/' || path.replace(/\/$/, '') === '/dashboard' ? '/admin' : `/admin${path}`;
+    return ctx.rewrite(new URL(`${target}${url.search}`, url));
   }
   // bota.srl/admin → https://admin.bota.srl
   if (ADMIN_HOST && MAIN_HOSTS.includes(host) && isAdminPath(path) && !path.startsWith('/api/')) {
@@ -49,7 +52,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     ctx.locals.user = user;
     if (!user && !PUBLIC_ADMIN.includes(path)) {
       if (path.startsWith('/api/')) return new Response(JSON.stringify({ error: 'Sessione scaduta' }), { status: 401 });
-      const nextUrl = url.pathname + url.search;
+      const nextUrl = (onAdminHost ? url.pathname.replace(/^\/admin(?=\/|$)/, '') || '/dashboard' : url.pathname) + url.search;
       return ctx.redirect(`${ctx.locals.adminBase}/login?next=${encodeURIComponent(nextUrl)}`, 302);
     }
     const res = await next();

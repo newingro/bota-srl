@@ -4,7 +4,8 @@ import type { AstroGlobal } from 'astro';
 export function ahref(Astro: AstroGlobal, path = '') {
   const base = Astro.locals.adminBase ?? '/admin';
   const p = path.startsWith('/') ? path : `/${path}`;
-  return `${base}${p === '/' ? '' : p}` || '/';
+  // Su admin.bota.srl la dashboard è /dashboard ("/" è la home pubblica del sito)
+  return `${base}${p === '/' ? '' : p}` || '/dashboard';
 }
 
 export const leadStatuses = [

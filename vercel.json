@@ -13,28 +13,6 @@
       "permanent": true
     }
   ],
-  "rewrites": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "admin.bota.srl"
-        }
-      ],
-      "destination": "/admin"
-    },
-    {
-      "source": "/:path((?!admin|api/|_astro/|media/|_server-islands/|favicon).*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "admin.bota.srl"
-        }
-      ],
-      "destination": "/admin/:path"
-    }
-  ],
   "headers": [
     {
       "source": "/_astro/(.*)",

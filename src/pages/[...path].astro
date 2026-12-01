@@ -1,0 +1,13 @@
+---
+/**
+ * Pagina "jolly" generata dal server per i percorsi che non esistono.
+ * Serve soprattutto al gestionale: su admin.bota.srl indirizzi come /richieste o /login
+ * non corrispondono a nessuna pagina pubblica, e senza una pagina da far girare il
+ * middleware non potrebbe instradarli verso /admin/…  Per tutto il resto mostra il 404.
+ */
+import NotFound from '../components/NotFound.astro';
+export const prerender = false;
+Astro.response.status = 404;
+---
+
+<NotFound />
