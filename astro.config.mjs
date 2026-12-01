@@ -21,7 +21,7 @@ const vercelRoutes = {
         {
           src: '^/(.*)$',
           headers: {
-            'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
+            'Strict-Transport-Security': 'max-age=63072000',
             'X-Content-Type-Options': 'nosniff',
             'Referrer-Policy': 'strict-origin-when-cross-origin',
             'X-Frame-Options': 'SAMEORIGIN',
