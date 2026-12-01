@@ -93,23 +93,30 @@ Se il cliente preferisce comunque avere i testi "garantiti" da un fornitore, si 
 - Accessibilità: contrasti AA, navigazione da tastiera, skip link, label su tutti i campi, errori annunciati agli screen reader, `prefers-reduced-motion`.
 - Prestazioni: CSS inline, un solo font variabile (35 KB) precaricato, immagini AVIF/WebP responsive, ~10 KB di JavaScript totale, home statica con la sezione lavori caricata come *server island*.
 
-## Preview su Vercel (modalità demo)
+## Produzione (online dal 01/12/2026)
 
-Se su Vercel non è configurato un database (`DATABASE_URL` / `TURSO_DATABASE_URL`), il sito parte in **modalità demo**:
-usa una copia del database di esempio (`demo/bota-demo.db`, foto in `public/demo/`), il gestionale mostra un avviso,
-le email non vengono spedite e le modifiche non sono permanenti. Gli indirizzi `*.vercel.app` inviano `X-Robots-Tag: noindex`.
-Per aggiornare i dati demo: `npm run seed:demo && npm run demo:snapshot`.
+| | |
+|---|---|
+| Sito | https://bota.srl (www.bota.srl → redirect) |
+| Gestionale | https://admin.bota.srl (dashboard: `/dashboard`) |
+| Hosting | Vercel, team NewIngro, progetto `bota-srl` – deploy automatico a ogni push su `main` |
+| Database | Turso (integrazione Vercel, variabili `DATABASE_TURSO_*`) |
+| Foto | Vercel Blob (`BLOB_READ_WRITE_TOKEN`) |
+| Email | SMTP `mail.bota.srl` con la casella `sito@bota.srl`; richieste a info@bota.srl |
+| DNS | cPanel dell'hosting 1UP (Zone Editor): `bota.srl` A 76.76.21.21, `www` e `admin` CNAME `cname.vercel-dns.com`. Posta (MX, mail, webmail) e `studiogeo` restano sull'hosting: **non disdire l'hosting** |
 
-Per renderla definitiva basta collegare **Turso** (Vercel → progetto → Storage → Turso) e uno store **Blob**: le variabili vengono create in automatico e la modalità demo si disattiva da sola.
-
-## Messa online (dopo la conferma del cliente)
-
-1. **Turso**: crea il database → `DATABASE_URL` e `DATABASE_AUTH_TOKEN`.
-2. **Vercel**: importa il progetto, imposta le variabili di `.env.example`, crea uno store **Blob** (`BLOB_READ_WRITE_TOKEN`). Nota: per uso commerciale serve un team Vercel Pro (in alternativa il sito gira su qualsiasi server Node con `npm run build && node dist/server/entry.mjs`).
-3. **Email**: parametri SMTP della casella info@bota.srl (o Resend con record SPF/DKIM sul dominio).
-4. **Domini**: `bota.srl` e `admin.bota.srl` sullo stesso progetto (il `vercel.json` instrada admin.bota.srl verso il gestionale), `www` → redirect.
-5. Il primo utente del gestionale viene creato in automatico da `ADMIN_EMAIL` e `ADMIN_PASSWORD` (variabili su Vercel) al primo avvio con il database vuoto; gli altri si aggiungono dalla pagina Account. Poi **rimuovi i dati di esempio** con `npm run reset:demo` e cancella le cartelle `demo/` e `public/demo/`.
-6. Google: Search Console + invio sitemap, GA4 (`PUBLIC_GA_ID`), conversione Google Ads sulla pagina grazie (`PUBLIC_GADS_ID`, `PUBLIC_GADS_CONVERSION_LABEL`), Profilo dell'Attività su Google con link al sito; Meta Pixel (`PUBLIC_META_PIXEL_ID`) e link alla pagina Facebook in `src/config/site.ts`.
+Note tecniche:
+- Senza database configurato su Vercel il sito usa un database temporaneo in `/tmp` (le modifiche non sono permanenti).
+- Gli indirizzi `*.vercel.app` inviano `X-Robots-Tag: noindex`.
+- `rewrites`/`redirects` di `vercel.json` **non** vengono applicati con l'output di Astro: le regole per Vercel
+  (header, noindex, redirect di admin.bota.srl/ → /dashboard) sono generate in `astro.config.mjs`.
+  L'instradamento di admin.bota.srl verso le pagine `/admin/…` lo fa `src/middleware.ts`, appoggiandosi
+  alla pagina jolly `src/pages/[...path].astro` (che per gli altri indirizzi mostra il 404).
+- Il primo utente del gestionale viene creato da `ADMIN_EMAIL` e `ADMIN_PASSWORD` al primo avvio con il database vuoto;
+  gli altri si aggiungono dalla pagina Account.
+- Da fare con il cliente: Search Console + sitemap, GA4 (`PUBLIC_GA_ID`), conversione Google Ads sulla pagina grazie
+  (`PUBLIC_GADS_ID`, `PUBLIC_GADS_CONVERSION_LABEL`), Profilo dell'Attività su Google, Meta Pixel (`PUBLIC_META_PIXEL_ID`)
+  e link alla pagina Facebook in `src/config/site.ts`.
 
 ## Da personalizzare
 
