@@ -34,7 +34,7 @@ function smtp() {
 }
 
 export function mailMode() {
-  if (process.env.SMTP_HOST) return 'smtp';
+  if (process.env.SMTP_HOST && process.env.SMTP_PASS) return 'smtp';
   if (process.env.RESEND_API_KEY) return 'resend';
   return 'outbox';
 }

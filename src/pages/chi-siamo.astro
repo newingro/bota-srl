@@ -40,7 +40,7 @@ const ld = [
 
 <Base
   title="Chi siamo: impresa edile a Campi Bisenzio"
-  description="Bota s.r.l. è un'impresa edile di Campi Bisenzio (FI) specializzata in costruzioni e restauri da oltre 10 anni. Team qualificato, rispetto di tempi e budget."
+  description="Bota s.r.l. è un'impresa edile di Campi Bisenzio (FI) specializzata in costruzioni e restauri dal 2010. Team qualificato, rispetto di tempi e budget."
   breadcrumbs={crumbs}
   jsonLd={ld}
 >
@@ -48,7 +48,7 @@ const ld = [
     crumbs={crumbs}
     eyebrow="Chi siamo"
     title="Bota s.r.l., la tua impresa edile di fiducia"
-    lead={`Siamo un’impresa edile con sede a Campi Bisenzio, in provincia di Firenze, specializzata in costruzioni e restauri da oltre ${company.yearsOfExperience} anni.`}
+    lead={`Siamo un’impresa edile con sede a Campi Bisenzio, in provincia di Firenze, specializzata in costruzioni e restauri dal ${company.foundedYear}.`}
   />
 
   <section class="section">
@@ -94,7 +94,7 @@ const ld = [
 
   <section class="section">
     <div class="container numbers">
-      <div class="num"><strong>{company.yearsOfExperience}+</strong><span>anni di esperienza</span></div>
+      <div class="num"><strong>{company.foundedYear}</strong><span>anno di fondazione: oltre {company.yearsOfExperience} anni di esperienza</span></div>
       <div class="num"><strong>8</strong><span>tipologie di intervento</span></div>
       <div class="num"><strong>1</strong><span>unico referente per il tuo cantiere</span></div>
       <div class="num"><strong>FI</strong><span>Firenze, provincia e zone limitrofe</span></div>

@@ -26,7 +26,8 @@ export const company = {
     { days: 'Sabato', short: 'Sab', value: '08:00 – 17:00', schema: { dayOfWeek: ['Saturday'], opens: '08:00', closes: '17:00' } },
     { days: 'Domenica', short: 'Dom', value: 'Chiuso', schema: null },
   ],
-  yearsOfExperience: '10',
+  foundedYear: '2010',
+  yearsOfExperience: '15',
   areaServed: 'Firenze e provincia, zone limitrofe',
   /** Link social: compilare quando la pagina Facebook sarà attiva. */
   social: {

@@ -176,6 +176,22 @@ async function migrate() {
   const c = getClient();
   await c.execute('PRAGMA foreign_keys = ON').catch(() => {});
   for (const sql of SCHEMA) await c.execute(sql);
+  await bootstrapAdmin(c);
+}
+
+/**
+ * Primo accesso al gestionale in produzione: se non esiste nessun utente, lo crea da
+ * ADMIN_EMAIL + ADMIN_PASSWORD (variabili d'ambiente su Vercel). Gli altri utenti e i
+ * cambi password si gestiscono poi dalla pagina "Account" del gestionale.
+ */
+async function bootstrapAdmin(c: Client) {
+  const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD || '';
+  if (!email || password.length < 10) return;
+  const r = await c.execute('SELECT COUNT(*) AS n FROM admin_users');
+  if (Number(r.rows[0]?.n ?? 0) > 0) return;
+  const { hashPassword } = await import('./security');
+  await c.execute({ sql: 'INSERT INTO admin_users(email, name, password_hash) VALUES (?, ?, ?)', args: [email, 'Amministratore', await hashPassword(password)] });
 }
 
 export async function db(): Promise<Client> {

@@ -7,6 +7,10 @@ import { getUser } from './lib/auth';
  * - Aggiunge header di sicurezza alle pagine generate dal server.
  */
 const ADMIN_HOST = (process.env.ADMIN_HOST || '').toLowerCase();
+// Dominio principale (es. bota.srl e www.bota.srl): solo da qui /admin viene spostato su admin.bota.srl.
+// Sugli indirizzi di anteprima (*.vercel.app) il gestionale resta raggiungibile su /admin.
+const MAIN_HOST = ADMIN_HOST.replace(/^admin\./, '');
+const MAIN_HOSTS = MAIN_HOST ? [MAIN_HOST, `www.${MAIN_HOST}`] : [];
 const PUBLIC_ADMIN = ['/admin/login', '/admin/logout'];
 const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -26,7 +30,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     return ctx.rewrite(new URL(`/admin${path === '/' ? '' : path}${url.search}`, url));
   }
   // bota.srl/admin → https://admin.bota.srl
-  if (ADMIN_HOST && !onAdminHost && isAdminPath(path) && !path.startsWith('/api/')) {
+  if (ADMIN_HOST && MAIN_HOSTS.includes(host) && isAdminPath(path) && !path.startsWith('/api/')) {
     return ctx.redirect(`https://${ADMIN_HOST}${path.replace(/^\/admin/, '') || '/'}${url.search}`, 301);
   }
 

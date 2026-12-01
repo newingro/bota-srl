@@ -9,7 +9,7 @@ import { company } from '../config/site';
 import { mainServices, otherServices, whyUs, processSteps, serviceHref } from '../data/services';
 
 const highlights = [
-  { icon: 'medal', title: `Oltre ${company.yearsOfExperience} anni`, text: 'di esperienza nel settore edile' },
+  { icon: 'medal', title: `Dal ${company.foundedYear}`, text: `oltre ${company.yearsOfExperience} anni nel settore edile` },
   { icon: 'user', title: 'Un unico referente', text: 'dal preventivo alla consegna' },
   { icon: 'calendar', title: 'Tempi e budget', text: 'rispettati, come concordato' },
   { icon: 'pin', title: 'Firenze e provincia', text: 'e zone limitrofe' },
@@ -23,10 +23,10 @@ const highlights = [
   <section class="hero">
     <div class="container hero__grid">
       <div class="hero__content">
-        <p class="eyebrow">Impresa edile · Campi Bisenzio (FI)</p>
+        <p class="eyebrow">Impresa edile dal {company.foundedYear} · Campi Bisenzio (FI)</p>
         <h1>Ristrutturazioni chiavi in mano a <span class="hl">Firenze</span> e provincia</h1>
         <p class="lead">
-          Da oltre {company.yearsOfExperience} anni ristrutturiamo case ed edifici e ne miglioriamo l’efficienza energetica: un unico
+          Dal {company.foundedYear} ristrutturiamo case ed edifici e ne miglioriamo l’efficienza energetica: un unico
           referente, un preventivo chiaro e il pieno rispetto di tempi e budget.
         </p>
         <div class="btn-row">
