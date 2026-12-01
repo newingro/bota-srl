@@ -1,12 +1,18 @@
 ---
 /**
  * Pagina "jolly" generata dal server per i percorsi che non esistono.
- * Serve soprattutto al gestionale: su admin.bota.srl indirizzi come /richieste o /login
- * non corrispondono a nessuna pagina pubblica, e senza una pagina da far girare il
- * middleware non potrebbe instradarli verso /admin/…  Per tutto il resto mostra il 404.
+ * - Gestionale: su admin.bota.srl indirizzi come /richieste o /login non corrispondono a
+ *   nessuna pagina pubblica; senza una pagina da far girare, il middleware non potrebbe
+ *   instradarli verso /admin/…
+ * - Vecchi indirizzi del sito WordPress: redirect 301 alla pagina nuova (src/data/redirects.ts).
+ * - Tutto il resto: pagina 404.
  */
 import NotFound from '../components/NotFound.astro';
+import { findRedirect } from '../data/redirects';
 export const prerender = false;
+
+const to = findRedirect(Astro.url.pathname);
+if (to) return Astro.redirect(to, 301);
 Astro.response.status = 404;
 ---
 
