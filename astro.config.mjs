@@ -50,9 +50,8 @@ export default defineConfig({
   adapter: isVercel
     ? vercel({
         maxDuration: 120,
-        // database di esempio (modalità demo) e binario nativo di libSQL (caricato dinamicamente)
+        // binario nativo di libSQL (caricato dinamicamente)
         includeFiles: [
-          './demo/bota-demo.db',
           './node_modules/@libsql/linux-x64-gnu/index.node',
           './node_modules/@libsql/linux-x64-gnu/package.json',
         ],

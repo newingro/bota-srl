@@ -5,8 +5,8 @@ import { join } from 'node:path';
 /**
  * Database libSQL/SQLite.
  * - In locale: file `.data/bota.db` (nessuna configurazione necessaria).
- * - In produzione: Turso (DATABASE_URL / DATABASE_AUTH_TOKEN, oppure le variabili
- *   TURSO_DATABASE_URL / TURSO_AUTH_TOKEN create dall'integrazione Turso di Vercel).
+ * - In produzione: Turso (DATABASE_URL / DATABASE_AUTH_TOKEN, oppure le variabili create
+ *   dall'integrazione Turso di Vercel: DATABASE_TURSO_DATABASE_URL / DATABASE_TURSO_AUTH_TOKEN).
  * - Preview su Vercel senza database: MODALITÀ DEMO. Copia del database di esempio
  *   (demo/bota-demo.db) nella cartella temporanea: tutto funziona, ma le modifiche
  *   non sono permanenti.
@@ -14,7 +14,10 @@ import { join } from 'node:path';
 let client: Client | null = null;
 let migrated: Promise<void> | null = null;
 
-const remoteUrl = () => process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || '';
+const remoteUrl = () =>
+  process.env.DATABASE_URL || process.env.TURSO_DATABASE_URL || process.env.DATABASE_TURSO_DATABASE_URL || '';
+const remoteToken = () =>
+  process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN || process.env.DATABASE_TURSO_AUTH_TOKEN || undefined;
 export const isDemoMode = () => !remoteUrl() && !!process.env.VERCEL;
 
 function getClient(): Client {
@@ -22,14 +25,15 @@ function getClient(): Client {
   let url = remoteUrl();
   if (!url && process.env.VERCEL) {
     const target = '/tmp/bota-demo.db';
-    if (!existsSync(target)) copyFileSync(join(process.cwd(), 'demo/bota-demo.db'), target);
+    const demo = join(process.cwd(), 'demo/bota-demo.db');
+    if (!existsSync(target) && existsSync(demo)) copyFileSync(demo, target);
     url = `file:${target}`;
   }
   if (!url) {
     mkdirSync('.data', { recursive: true });
     url = 'file:.data/bota.db';
   }
-  client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN || process.env.TURSO_AUTH_TOKEN });
+  client = createClient({ url, authToken: remoteToken() });
   return client;
 }
 
@@ -175,7 +179,8 @@ const SCHEMA = [
 async function migrate() {
   const c = getClient();
   await c.execute('PRAGMA foreign_keys = ON').catch(() => {});
-  for (const sql of SCHEMA) await c.execute(sql);
+  // Una sola richiesta per tutte le tabelle (importante con il database remoto)
+  await c.batch(SCHEMA.map((sql) => ({ sql, args: [] })), 'write');
   await bootstrapAdmin(c);
 }
 
