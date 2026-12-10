@@ -169,6 +169,10 @@ const SCHEMA = [
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     expires_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT
+  )`,
   `CREATE TABLE IF NOT EXISTS rate_limits (
     key TEXT PRIMARY KEY,
     count INTEGER NOT NULL,
@@ -185,18 +189,50 @@ async function migrate() {
 }
 
 /**
- * Primo accesso al gestionale in produzione: se non esiste nessun utente, lo crea da
- * ADMIN_EMAIL + ADMIN_PASSWORD (variabili d'ambiente su Vercel). Gli altri utenti e i
- * cambi password si gestiscono poi dalla pagina "Account" del gestionale.
+ * Accesso al gestionale da variabili d'ambiente (Vercel): ADMIN_EMAIL + ADMIN_PASSWORD.
+ * - Primo avvio con database vuoto: crea l'utente.
+ * - Ripristino (email/password dimenticate): impostare su Vercel la nuova ADMIN_EMAIL e
+ *   ADMIN_PASSWORD, poi ADMIN_RESET con un valore nuovo (es. la data di oggi) e ripubblicare.
+ *   L'utente viene creato o la sua password reimpostata UNA sola volta per ogni valore di
+ *   ADMIN_RESET; tutte le sessioni aperte vengono chiuse. Gli altri utenti restano.
+ * Gli altri utenti e i cambi password si gestiscono dalla pagina "Account" del gestionale.
  */
 async function bootstrapAdmin(c: Client) {
   const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD || '';
   if (!email || password.length < 10) return;
   const r = await c.execute('SELECT COUNT(*) AS n FROM admin_users');
-  if (Number(r.rows[0]?.n ?? 0) > 0) return;
+  const empty = Number(r.rows[0]?.n ?? 0) === 0;
+  const reset = (process.env.ADMIN_RESET || '').trim();
+  let doReset = false;
+  if (reset && !empty) {
+    const done = await c.execute({ sql: 'SELECT value FROM settings WHERE key = ?', args: ['admin_reset'] });
+    doReset = String(done.rows[0]?.value ?? '') !== reset;
+  }
+  if (!empty && !doReset) return;
   const { hashPassword } = await import('./security');
-  await c.execute({ sql: 'INSERT INTO admin_users(email, name, password_hash) VALUES (?, ?, ?)', args: [email, 'Amministratore', await hashPassword(password)] });
+  const hash = await hashPassword(password);
+  await c.batch(
+    [
+      {
+        sql: `INSERT INTO admin_users(email, name, password_hash) VALUES (?, 'Amministratore', ?)
+              ON CONFLICT(email) DO UPDATE SET password_hash = excluded.password_hash`,
+        args: [email, hash],
+      },
+      ...(reset
+        ? [
+            { sql: 'DELETE FROM sessions', args: [] },
+            {
+              sql: `INSERT INTO settings(key, value) VALUES ('admin_reset', ?)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+              args: [reset],
+            },
+          ]
+        : []),
+    ],
+    'write',
+  );
+  if (doReset) console.info('[admin] accesso ripristinato da ADMIN_RESET');
 }
 
 export async function db(): Promise<Client> {
