@@ -80,7 +80,7 @@ export const otherServices: Service[] = [
     short: 'Ristrutturazioni',
     icon: 'home',
     page: false,
-    image: 'interior',
+    image: 'bathroom',
     excerpt: 'Ristrutturazioni complete e personalizzate, per esigenze e budget diversi.',
     body: [
       'Ristrutturare la propria casa deve essere un sogno, e per far sì che rimanga tale l’unico modo è affidarsi a professionisti del settore in grado di prevedere ogni lavorazione necessaria, ogni possibile imprevisto e all’occorrenza risolverlo.',
@@ -106,7 +106,7 @@ export const otherServices: Service[] = [
     short: 'Cartongesso',
     icon: 'layers',
     page: false,
-    image: 'interior',
+    image: 'drywall',
     excerpt: 'Pareti attrezzate, cabine armadio, controsoffitti, velette e gole per LED su misura.',
     body: [
       'Creare delle belle strutture in cartongesso che si adattano alle tue esigenze è un’arte di pochi.',
@@ -119,7 +119,7 @@ export const otherServices: Service[] = [
     short: 'Tinteggiature',
     icon: 'roller',
     page: false,
-    image: 'facade',
+    image: 'painting',
     excerpt: 'Tinteggiature di interni ed esterni con materiali di qualità, in sicurezza e pulizia.',
     body: [
       'Il nostro team si occupa anche di tinteggiature di interni ed esterni. Utilizziamo solo i migliori materiali per ottenere un lavoro duraturo nel tempo, lavorando in completa sicurezza e pulizia, usando colori bianchi o tinte a scelta del cliente.',
@@ -145,7 +145,7 @@ export const otherServices: Service[] = [
     short: 'Linee vita',
     icon: 'shield',
     page: false,
-    image: 'roof',
+    image: 'lifeline',
     excerpt: 'Progettazione, posa e manutenzione periodica di linee vita e ancoraggi certificati.',
     body: [
       'Per avere la possibilità di poter fare manutenzione e per avere un accesso facile e sicuro in copertura è necessario utilizzare dispositivi di protezione collettiva.',

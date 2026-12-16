@@ -78,6 +78,9 @@ const ld = [
         {
           otherServices.map((s) => (
             <article class="card svc" id={s.slug}>
+              <div class="card__media">
+                <Photo src={images[s.image as keyof typeof images]} alt="" widths={[480, 800, 1200]} sizes="(min-width: 640px) 50vw, 100vw" />
+              </div>
               <div class="svc__head">
                 <span class="card__icon"><Icon name={s.icon} /></span>
                 <h3>{s.title}</h3>

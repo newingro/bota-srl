@@ -92,6 +92,9 @@ const highlights = [
         {
           otherServices.map((s) => (
             <article class="card card--link">
+              <div class="card__media">
+                <Photo src={images[s.image as keyof typeof images]} alt="" widths={[480, 800]} sizes="(min-width: 900px) 33vw, (min-width: 640px) 50vw, 100vw" />
+              </div>
               <span class="card__icon"><Icon name={s.icon} /></span>
               <h3><a href={serviceHref(s)} class="stretched">{s.title}</a></h3>
               <p class="muted">{s.excerpt}</p>

@@ -9,8 +9,10 @@ interface Props {
   widths?: number[];
   priority?: boolean;
   class?: string;
+  /** Qualità di compressione; le immagini in primo piano usano 40 per caricarsi prima */
+  quality?: number;
 }
-const { src, alt, sizes = '(min-width: 1024px) 50vw, 100vw', widths = [480, 800, 1200, 1600], priority = false, class: cls } = Astro.props;
+const { src, alt, sizes = '(min-width: 1024px) 50vw, 100vw', widths = [480, 800, 1200, 1600], priority = false, class: cls, quality = priority ? 40 : undefined } = Astro.props;
 const isSvg = src.format === 'svg';
 ---
 
@@ -32,6 +34,7 @@ const isSvg = src.format === 'svg';
       alt={alt}
       class={cls}
       formats={['avif', 'webp']}
+      quality={quality}
       widths={widths.filter((w) => w <= src.width)}
       sizes={sizes}
       loading={priority ? 'eager' : 'lazy'}
