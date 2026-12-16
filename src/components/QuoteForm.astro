@@ -1,5 +1,6 @@
 ---
 import Icon from './Icon.astro';
+import HumanCheck from './HumanCheck.astro';
 import { quoteServiceOptions } from '../data/services';
 
 interface Props {
@@ -63,7 +64,8 @@ const comuni = [
       </div>
       <div class="field qf__full">
         <label for="qf-message">Descrivi il lavoro <span class="hint">(facoltativo)</span></label>
-        <textarea class="textarea" id="qf-message" name="message" maxlength="4000" placeholder="Es. ristrutturazione bagno di 6 mq, sostituzione sanitari e piastrelle…"></textarea>
+        <textarea class="textarea" id="qf-message" name="message" aria-describedby="qf-message-err" maxlength="4000" placeholder="Es. ristrutturazione bagno di 6 mq, sostituzione sanitari e piastrelle…"></textarea>
+        <p class="field-error" id="qf-message-err"></p>
       </div>
     </div>
 
@@ -78,6 +80,8 @@ const comuni = [
         <span>Sì, voglio ricevere via email offerte, coupon e novità di Bota s.r.l. <span class="hint">(facoltativo, puoi cancellarti quando vuoi)</span></span>
       </label>
     </div>
+
+    <HumanCheck id="qf-hc" />
 
     <div class="hp" aria-hidden="true"><label>Non compilare <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
     <input type="hidden" name="ts" value="" />
@@ -103,6 +107,7 @@ const comuni = [
 
 <script>
   import { track } from '../scripts/consent';
+  import { setupHumanCheck } from '../scripts/human-check';
 
   const form = document.querySelector<HTMLFormElement>('[data-quote-form]');
   if (form) {
@@ -123,6 +128,7 @@ const comuni = [
     set('ts', String(Date.now()));
     set('source_page', location.pathname);
 
+    const human = setupHumanCheck(form);
     const status = form.querySelector<HTMLElement>('.qf__status')!;
     const btn = form.querySelector<HTMLButtonElement>('.qf__submit')!;
     const label = btn.querySelector<HTMLElement>('.qf__label')!;
@@ -149,8 +155,9 @@ const comuni = [
         fieldError(name, ok ? '' : messages[name]);
         if (!ok && !first) first = el;
       }
+      const humanOk = human ? human.check(!first) : true;
       if (first) first.focus();
-      return !first;
+      return !first && humanOk;
     };
 
     form.addEventListener('input', (e) => {
@@ -168,10 +175,14 @@ const comuni = [
       btn.disabled = true;
       label.textContent = 'Invio in corso…';
       try {
+        await human?.ready();
         const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          if (data.errors) Object.entries(data.errors as Record<string, string>).forEach(([k, v]) => fieldError(k, v));
+          const errors = (data.errors || {}) as Record<string, string>;
+          Object.entries(errors).forEach(([k, v]) => k !== 'hc' && fieldError(k, v));
+          // La verifica vale una volta sola: se il server l'ha già usata va rifatta
+          if (!data.errors || errors.hc) human?.reset(errors.hc || '');
           throw new Error(data.error || 'Invio non riuscito. Riprova o chiamaci.');
         }
         track('generate_lead', { form: 'preventivo', service: (form.elements.namedItem('service') as HTMLSelectElement).value });

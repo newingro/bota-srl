@@ -1,0 +1,125 @@
+---
+/**
+ * Casella «Non sono un robot» per i moduli che inviano email (preventivo, newsletter).
+ * Logica in src/scripts/human-check.ts, controllo lato server in src/lib/human.ts.
+ */
+interface Props { id: string; dark?: boolean; compact?: boolean }
+const { id, dark = false, compact = false } = Astro.props;
+---
+
+<div class:list={['human', { 'human--dark': dark, 'human--compact': compact }]} data-human data-state="idle">
+  <label class="human__box" for={id}>
+    <input type="checkbox" id={id} data-human-box aria-describedby={`${id}-err`} />
+    <span class="human__label">Non sono un robot</span>
+    <span class="human__state" data-human-state aria-live="polite"></span>
+  </label>
+  <input type="hidden" name="hc" value="" />
+  {!compact && <p class="human__note">Verifica anti-spam senza cookie e senza servizi esterni.</p>}
+  <p class="field-error" id={`${id}-err`} data-human-err></p>
+  <noscript><p class="human__note">Per inviare il modulo attiva JavaScript, oppure chiamaci al 055 293285.</p></noscript>
+</div>
+
+<style>
+  .human {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .human__box {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 56px;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--stone);
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .human__box:hover {
+    border-color: var(--muted);
+  }
+  .human__box input {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    flex: none;
+    accent-color: var(--ok);
+    cursor: pointer;
+  }
+  .human__label {
+    flex: 1;
+  }
+  .human__state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .human__state:empty {
+    display: none;
+  }
+  .human[data-state='busy'] .human__state::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: human-spin 0.8s linear infinite;
+  }
+  .human[data-state='ok'] .human__box {
+    border-color: var(--ok);
+  }
+  .human[data-state='ok'] .human__state {
+    color: var(--ok);
+  }
+  .human__note {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  @keyframes human-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .human[data-state='busy'] .human__state::before {
+      animation-duration: 2.4s;
+    }
+  }
+
+  /* Versione compatta e scura (newsletter nel footer) */
+  .human--compact .human__box {
+    min-height: 44px;
+    padding: 0.4rem 0.85rem;
+    font-size: 0.925rem;
+  }
+  .human--dark .human__box {
+    background: transparent;
+    border-color: var(--dark-line);
+    color: var(--on-dark);
+  }
+  .human--dark .human__box:hover {
+    border-color: var(--on-dark-muted);
+  }
+  .human--dark .human__state,
+  .human--dark .human__note {
+    color: var(--on-dark-muted);
+  }
+  .human--dark[data-state='ok'] .human__box {
+    border-color: #7fcf95;
+  }
+  .human--dark[data-state='ok'] .human__state {
+    color: #7fcf95;
+  }
+  .human--dark .human__box input {
+    accent-color: #2f9e55;
+  }
+  .human--dark :global(.field-error) {
+    color: var(--accent-on-dark);
+  }
+</style>

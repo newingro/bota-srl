@@ -178,6 +178,11 @@ const SCHEMA = [
     count INTEGER NOT NULL,
     window_start INTEGER NOT NULL
   )`,
+  // Sfide «Non sono un robot» già usate (vedi src/lib/human.ts)
+  `CREATE TABLE IF NOT EXISTS human_checks (
+    id TEXT PRIMARY KEY,
+    exp INTEGER NOT NULL
+  )`,
 ];
 
 async function migrate() {

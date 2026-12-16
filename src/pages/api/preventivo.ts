@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { run } from '../../lib/db';
 import { clientIp, hmac, rateLimit } from '../../lib/security';
+import { verifyHuman, humanMessages, hasLink } from '../../lib/human';
 import { sendMail, LEADS_TO } from '../../lib/email';
 import { leadNotification, leadAutoReply } from '../../emails/templates';
 import { subscribe, EMAIL_RE } from '../../lib/newsletter';
@@ -26,14 +27,9 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
     return reply(400, { error: 'Richiesta non valida.' });
   }
 
-  // Anti-spam: campo trappola, tempo minimo di compilazione, limite per IP
+  // Anti-spam 1: campo trappola (i bot lo compilano): finto successo, nessuna email
   const ip = clientIp(request, clientAddress);
-  const ts = Number(form.get('ts') || 0);
   if (str(form, 'website')) return reply(200, { ok: true, redirect: '/preventivo/grazie/' });
-  if (ts && Date.now() - ts < 2500) return reply(429, { error: 'Invio troppo rapido, riprova tra qualche secondo.' });
-  if (!(await rateLimit(`lead:${hmac(ip)}`, 6, 3600))) {
-    return reply(429, { error: 'Hai inviato troppe richieste. Riprova più tardi o chiamaci al 055 293285.' });
-  }
 
   const data = {
     name: str(form, 'name', 120),
@@ -59,7 +55,19 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
   if (!EMAIL_RE.test(data.email)) errors.email = 'Inserisci un indirizzo email valido.';
   if (!data.service || !quoteServiceOptions.includes(data.service)) errors.service = 'Seleziona il tipo di intervento.';
   if (!data.privacy) errors.privacy = 'È necessario dichiarare di aver letto l’informativa privacy.';
+  if (hasLink(data.name, data.comune)) errors.name = 'Inserisci nome e cognome.';
+  if (hasLink(data.message)) errors.message = 'Per sicurezza il messaggio non può contenere link: rimuovili e riprova.';
   if (Object.keys(errors).length) return reply(422, { error: 'Controlla i campi evidenziati.', errors });
+
+  // Anti-spam 2: verifica «Non sono un robot» (una sola volta per sfida), poi limite per IP
+  const human = await verifyHuman(form.get('hc'));
+  if (!human.ok) {
+    const msg = humanMessages[human.reason];
+    return reply(422, { error: msg, errors: { hc: msg } });
+  }
+  if (!(await rateLimit(`lead:${hmac(ip)}`, 5, 3600))) {
+    return reply(429, { error: 'Hai inviato troppe richieste. Riprova più tardi o chiamaci al 055 293285.' });
+  }
 
   const { lastId } = await run(
     `INSERT INTO leads(name, phone, email, comune, service, timing, contact_pref, message, source_page, utm_source, utm_medium, utm_campaign, gclid,
