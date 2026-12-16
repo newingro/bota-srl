@@ -186,6 +186,52 @@ async function migrate() {
   // Una sola richiesta per tutte le tabelle (importante con il database remoto)
   await c.batch(SCHEMA.map((sql) => ({ sql, args: [] })), 'write');
   await bootstrapAdmin(c);
+  await seedWorks(c);
+}
+
+/**
+ * Inserisce i lavori reali di src/data/seed-works.ts una sola volta per ogni SEED_VERSION.
+ * Tutto in un'unica transazione: o entra tutto o niente. I lavori già presenti (stesso slug)
+ * non vengono toccati, così le modifiche fatte dal gestionale restano.
+ */
+async function seedWorks(c: Client) {
+  try {
+    const { SEED_VERSION, SEED_WORKS } = await import('../data/seed-works');
+    const done = await c.execute({ sql: 'SELECT value FROM settings WHERE key = ?', args: ['seed_works'] });
+    if (String(done.rows[0]?.value ?? '') === SEED_VERSION) return;
+    const existing = new Set((await c.execute('SELECT slug FROM works')).rows.map((r) => String(r.slug)));
+    const todo = SEED_WORKS.filter((w) => !existing.has(w.slug));
+    const stmts: { sql: string; args: InValue[] }[] = [];
+    for (const w of todo) {
+      stmts.push({
+        sql: `INSERT INTO works(slug, title, service, location, year, summary, challenge, solution, result,
+                status, featured, sort, seo_title, seo_description, published_at)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'published', ?, ?, ?, ?, ?)`,
+        args: [w.slug, w.title, w.service, w.location, w.year, w.summary, w.challenge, w.solution, w.result,
+          w.featured, w.sort, w.seo_title, w.seo_description, new Date().toISOString()],
+      });
+      w.images.forEach((img, i) =>
+        stmts.push({
+          sql: `INSERT INTO images(work_id, alt, phase, width, height, variants, sort)
+                SELECT id, ?, ?, ?, ?, ?, ? FROM works WHERE slug = ?`,
+          args: [img.alt, img.phase, img.width, img.height, JSON.stringify(img.variants), i, w.slug],
+        }),
+      );
+      stmts.push({
+        sql: 'UPDATE works SET cover_image_id = (SELECT id FROM images WHERE work_id = works.id AND sort = ?) WHERE slug = ?',
+        args: [w.cover, w.slug],
+      });
+    }
+    stmts.push({
+      sql: `INSERT INTO settings(key, value) VALUES ('seed_works', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      args: [SEED_VERSION],
+    });
+    await c.batch(stmts, 'write');
+    if (todo.length) console.info(`[lavori] inseriti ${todo.length} lavori con foto`);
+  } catch (err) {
+    // Mai bloccare il sito per questo: al prossimo avvio riprova
+    console.error('[lavori] inserimento non riuscito', err);
+  }
 }
 
 /**
