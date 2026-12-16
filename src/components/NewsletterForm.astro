@@ -26,7 +26,7 @@ const { source = 'footer', dark = true, idPrefix = 'nl' } = Astro.props;
       {legal.newsletterConsentText} Leggi l’<a href="/privacy-policy/#newsletter">informativa privacy</a>.
     </span>
   </label>
-  <HumanCheck id={`${idPrefix}-hc`} dark={dark} compact />
+  <HumanCheck id={`${idPrefix}-hc`} action="la tua iscrizione" />
   <div class="hp" aria-hidden="true">
     <label>Lascia vuoto <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
   </div>
@@ -62,11 +62,11 @@ const { source = 'footer', dark = true, idPrefix = 'nl' } = Astro.props;
         consent.focus();
         return;
       }
-      if (human && !human.check()) return;
+      // Finestra «Non sono un robot»: l'iscrizione parte solo dopo la verifica
+      if (human && !(await human.verify())) return;
       const btn = form.querySelector('button')!;
       btn.disabled = true;
       try {
-        await human?.ready();
         const res = await fetch(form.action, {
           method: 'POST',
           body: new FormData(form),
@@ -75,8 +75,8 @@ const { source = 'footer', dark = true, idPrefix = 'nl' } = Astro.props;
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           // La verifica vale una volta sola: va rifatta a ogni tentativo
-          human?.reset(data.errors?.hc || '');
-          throw new Error(data.errors?.hc ? '' : data.error || 'Si è verificato un errore. Riprova.');
+          human?.reset();
+          throw new Error(data.errors?.hc || data.error || 'Si è verificato un errore. Riprova.');
         }
         msg.textContent = data.message || 'Controlla la tua casella email per confermare l’iscrizione.';
         msg.classList.add('is-ok');

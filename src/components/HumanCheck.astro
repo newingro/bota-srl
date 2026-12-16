@@ -1,125 +1,250 @@
 ---
 /**
- * Casella «Non sono un robot» per i moduli che inviano email (preventivo, newsletter).
- * Logica in src/scripts/human-check.ts, controllo lato server in src/lib/human.ts.
+ * Finestra «Non sono un robot» che si apre all'invio dei moduli (preventivo, newsletter).
+ * Contiene i campi nascosti inviati con il modulo. Logica in src/scripts/human-check.ts,
+ * controllo lato server in src/lib/human.ts.
  */
-interface Props { id: string; dark?: boolean; compact?: boolean }
-const { id, dark = false, compact = false } = Astro.props;
+import Icon from './Icon.astro';
+interface Props {
+  id: string;
+  /** Cosa viene inviato dopo la verifica, es. «la tua richiesta» */
+  action?: string;
+}
+const { id, action = 'la tua richiesta' } = Astro.props;
 ---
 
-<div class:list={['human', { 'human--dark': dark, 'human--compact': compact }]} data-human data-state="idle">
-  <label class="human__box" for={id}>
-    <input type="checkbox" id={id} data-human-box aria-describedby={`${id}-err`} />
-    <span class="human__label">Non sono un robot</span>
-    <span class="human__state" data-human-state aria-live="polite"></span>
-  </label>
+<div class="human" data-human>
   <input type="hidden" name="hc" value="" />
-  {!compact && <p class="human__note">Verifica anti-spam senza cookie e senza servizi esterni.</p>}
-  <p class="field-error" id={`${id}-err`} data-human-err></p>
-  <noscript><p class="human__note">Per inviare il modulo attiva JavaScript, oppure chiamaci al 055 293285.</p></noscript>
+  <input type="hidden" name="rc" value="" />
+  <dialog class="hdlg" id={id} aria-labelledby={`${id}-title`} aria-describedby={`${id}-desc`} data-mode="loading" data-state="idle">
+    <div class="hdlg__head">
+      <h2 class="hdlg__title" id={`${id}-title`}>Ultimo passaggio</h2>
+      <button type="button" class="hdlg__x" data-human-close aria-label="Chiudi e torna al modulo"><Icon name="close" size={20} /></button>
+    </div>
+    <p class="hdlg__desc" id={`${id}-desc`}>Conferma di non essere un robot: poi inviamo subito {action}.</p>
+
+    <div class="hdlg__widget">
+      <p class="hdlg__loading">Caricamento verifica…</p>
+      <label class="hdlg__own" for={`${id}-box`}>
+        <input type="checkbox" id={`${id}-box`} data-human-box />
+        <span class="hdlg__label">Non sono un robot</span>
+        <span class="hdlg__shield" aria-hidden="true"><Icon name="shield" size={26} /></span>
+      </label>
+      <div class="hdlg__google" data-human-google></div>
+    </div>
+
+    <p class="hdlg__state" data-human-state aria-live="polite"></p>
+    <p class="field-error hdlg__err" data-human-err role="alert"></p>
+    <button type="button" class="btn btn--block hdlg__retry" data-human-retry>Riprova</button>
+
+    <div class="hdlg__foot">
+      <p class="hdlg__note">Serve solo a bloccare lo spam. <a href="/privacy-policy/#antispam" target="_blank">Privacy</a></p>
+      <button type="button" class="hdlg__cancel" data-human-close>Annulla</button>
+    </div>
+  </dialog>
+  <noscript><p class="human__noscript">Per inviare il modulo attiva JavaScript, oppure chiamaci al 055 293285.</p></noscript>
 </div>
 
 <style>
   .human {
-    display: grid;
-    gap: 0.35rem;
+    display: contents;
   }
-  .human__box {
+  .human__noscript {
+    margin: 0;
+    font-size: 0.85rem;
+  }
+
+  .hdlg {
+    width: min(400px, calc(100vw - 32px));
+    max-width: none;
+    padding: 1.25rem;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--white);
+    color: var(--ink);
+    box-shadow: var(--shadow-lg);
+    text-align: left;
+  }
+  .hdlg::backdrop {
+    background: rgb(11 3 65 / 55%);
+  }
+  .hdlg__head {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 56px;
-    padding: 0.6rem 1rem;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .hdlg__title {
+    margin: 0;
+    font-size: 1.3rem;
+  }
+  .hdlg__x {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -0.5rem -0.5rem -0.5rem 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .hdlg__x:hover {
+    background: var(--stone);
+    color: var(--ink);
+  }
+  .hdlg__desc {
+    margin: 0.4rem 0 1rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* Area della casella: caricamento, casella interna oppure Google */
+  .hdlg__widget {
+    display: grid;
+    min-height: 78px;
+  }
+  .hdlg__loading,
+  .hdlg__own,
+  .hdlg__google,
+  .hdlg__retry {
+    display: none;
+  }
+  .hdlg[data-mode='loading'] .hdlg__loading {
+    display: flex;
+  }
+  .hdlg[data-mode='own'] .hdlg__own {
+    display: flex;
+  }
+  .hdlg[data-mode='google'] .hdlg__google {
+    display: flex;
+  }
+  .hdlg[data-mode='error'] .hdlg__widget {
+    display: none;
+  }
+  .hdlg[data-mode='error'] .hdlg__retry {
+    display: inline-flex;
+    margin-top: 0.75rem;
+  }
+  .hdlg__loading {
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin: 0;
+    border: 1px dashed var(--line);
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .hdlg__loading::before,
+  .hdlg[data-state='busy'] .hdlg__state::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: hdlg-spin 0.8s linear infinite;
+  }
+  .hdlg__own {
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
     background: var(--stone);
-    cursor: pointer;
+    font-size: 1.05rem;
     font-weight: 600;
+    cursor: pointer;
   }
-  .human__box:hover {
+  .hdlg__own:hover {
     border-color: var(--muted);
   }
-  .human__box input {
-    width: 24px;
-    height: 24px;
+  .hdlg__own input {
+    width: 28px;
+    height: 28px;
     margin: 0;
     flex: none;
     accent-color: var(--ok);
     cursor: pointer;
   }
-  .human__label {
+  .hdlg__label {
     flex: 1;
   }
-  .human__state {
-    display: inline-flex;
+  .hdlg__shield {
+    display: grid;
+    color: var(--muted);
+  }
+  .hdlg[data-state='ok'] .hdlg__own {
+    border-color: var(--ok);
+  }
+  .hdlg[data-state='ok'] .hdlg__shield {
+    color: var(--ok);
+  }
+  .hdlg__google {
+    justify-content: center;
+  }
+
+  .hdlg__state {
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
-    font-size: 0.85rem;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    font-size: 0.9rem;
     font-weight: 600;
     color: var(--muted);
   }
-  .human__state:empty {
+  .hdlg__state:empty {
     display: none;
   }
-  .human[data-state='busy'] .human__state::before {
-    content: '';
-    width: 14px;
-    height: 14px;
-    border: 2px solid currentColor;
-    border-right-color: transparent;
-    border-radius: 50%;
-    animation: human-spin 0.8s linear infinite;
-  }
-  .human[data-state='ok'] .human__box {
-    border-color: var(--ok);
-  }
-  .human[data-state='ok'] .human__state {
+  .hdlg[data-state='ok'] .hdlg__state {
     color: var(--ok);
   }
-  .human__note {
+  .hdlg__err {
+    margin: 0.5rem 0 0;
+  }
+  .hdlg__err:empty {
+    display: none;
+  }
+  .hdlg__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--line);
+  }
+  .hdlg__note {
     margin: 0;
     font-size: 0.8rem;
     color: var(--muted);
   }
-  @keyframes human-spin {
+  .hdlg__note a {
+    color: var(--brand-strong);
+  }
+  .hdlg__cancel {
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  @keyframes hdlg-spin {
     to {
       transform: rotate(360deg);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .human[data-state='busy'] .human__state::before {
+    .hdlg__loading::before,
+    .hdlg[data-state='busy'] .hdlg__state::before {
       animation-duration: 2.4s;
     }
-  }
-
-  /* Versione compatta e scura (newsletter nel footer) */
-  .human--compact .human__box {
-    min-height: 44px;
-    padding: 0.4rem 0.85rem;
-    font-size: 0.925rem;
-  }
-  .human--dark .human__box {
-    background: transparent;
-    border-color: var(--dark-line);
-    color: var(--on-dark);
-  }
-  .human--dark .human__box:hover {
-    border-color: var(--on-dark-muted);
-  }
-  .human--dark .human__state,
-  .human--dark .human__note {
-    color: var(--on-dark-muted);
-  }
-  .human--dark[data-state='ok'] .human__box {
-    border-color: #7fcf95;
-  }
-  .human--dark[data-state='ok'] .human__state {
-    color: #7fcf95;
-  }
-  .human--dark .human__box input {
-    accent-color: #2f9e55;
-  }
-  .human--dark :global(.field-error) {
-    color: var(--accent-on-dark);
   }
 </style>

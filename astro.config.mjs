@@ -108,13 +108,20 @@ export default defineConfig({
         "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com https://*.google-analytics.com https://*.googletagmanager.com https://*.google.com https://*.gstatic.com https://www.facebook.com",
         "font-src 'self'",
         "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://*.google.com https://www.facebook.com",
-        "frame-src https://www.google.com https://maps.google.com",
+        "frame-src https://www.google.com https://maps.google.com https://recaptcha.google.com",
         "form-action 'self'",
         "base-uri 'self'",
         "object-src 'none'",
       ],
       scriptDirective: {
-        resources: ["'self'", 'https://www.googletagmanager.com', 'https://connect.facebook.net'],
+        // Google reCAPTCHA: caricato solo quando si apre la finestra «Non sono un robot» dei moduli
+        resources: [
+          "'self'",
+          'https://www.googletagmanager.com',
+          'https://connect.facebook.net',
+          'https://www.google.com/recaptcha/',
+          'https://www.gstatic.com/recaptcha/',
+        ],
       },
       styleDirective: {
         resources: ["'self'", "'unsafe-inline'"],

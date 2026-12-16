@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { run } from '../../lib/db';
 import { clientIp, hmac, rateLimit } from '../../lib/security';
-import { verifyHuman, humanMessages, hasLink } from '../../lib/human';
+import { checkHuman, humanMessages, hasLink } from '../../lib/human';
 import { sendMail, LEADS_TO } from '../../lib/email';
 import { leadNotification, leadAutoReply } from '../../emails/templates';
 import { subscribe, EMAIL_RE } from '../../lib/newsletter';
@@ -60,7 +60,7 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
   if (Object.keys(errors).length) return reply(422, { error: 'Controlla i campi evidenziati.', errors });
 
   // Anti-spam 2: verifica «Non sono un robot» (una sola volta per sfida), poi limite per IP
-  const human = await verifyHuman(form.get('hc'));
+  const human = await checkHuman(form);
   if (!human.ok) {
     const msg = humanMessages[human.reason];
     return reply(422, { error: msg, errors: { hc: msg } });

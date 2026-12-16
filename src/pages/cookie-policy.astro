@@ -22,6 +22,7 @@ const groups: { id: string; title: string; legal: string; intro: string; rows: R
       { name: 'bota_admin', provider: 'Bota s.r.l. (prima parte)', purpose: 'Mantiene l’accesso all’area riservata del personale. Non viene mai impostato ai visitatori del sito.', duration: '7 giorni', type: 'Cookie' },
       { name: 'bota_attr', provider: 'Bota s.r.l. (prima parte)', purpose: 'Ricorda la campagna da cui sei arrivato (es. utm, gclid) per allegarla alla richiesta di preventivo, solo se la invii.', duration: 'Fine sessione', type: 'sessionStorage' },
       { name: 'bota_conv', provider: 'Bota s.r.l. (prima parte)', purpose: 'Evita di conteggiare due volte la stessa richiesta di preventivo.', duration: 'Fine sessione', type: 'sessionStorage' },
+      { name: '_GRECAPTCHA', provider: 'Google Ireland Ltd. (terza parte)', purpose: 'Protezione anti-spam dei moduli (Google reCAPTCHA): impostato solo quando invii un modulo e compare la verifica «Non sono un robot».', duration: '6 mesi', type: 'Cookie' },
     ],
   },
   {

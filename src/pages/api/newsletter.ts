@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { clientIp, hmac, rateLimit } from '../../lib/security';
 import { subscribe, EMAIL_RE } from '../../lib/newsletter';
-import { verifyHuman, humanMessages } from '../../lib/human';
+import { checkHuman, humanMessages } from '../../lib/human';
 
 export const prerender = false;
 
@@ -18,7 +18,7 @@ export const POST: APIRoute = async ({ request, clientAddress, redirect }) => {
   if (String(form.get('website') ?? '')) return reply(200, ok);
   if (!EMAIL_RE.test(String(form.get('email') ?? '').trim())) return reply(422, { error: 'Inserisci un indirizzo email valido.' });
   if (form.get('consent') !== 'yes') return reply(422, { error: 'Per iscriverti è necessario il consenso.' });
-  const human = await verifyHuman(form.get('hc'));
+  const human = await checkHuman(form);
   if (!human.ok) return reply(422, { error: humanMessages[human.reason], errors: { hc: humanMessages[human.reason] } });
   const ip = clientIp(request, clientAddress);
   if (!(await rateLimit(`nl:${hmac(ip)}`, 5, 3600))) return reply(429, { error: 'Troppi tentativi, riprova più tardi.' });

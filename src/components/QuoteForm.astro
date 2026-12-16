@@ -81,7 +81,7 @@ const comuni = [
       </label>
     </div>
 
-    <HumanCheck id="qf-hc" />
+    <HumanCheck id="qf-hc" action="la tua richiesta di preventivo" />
 
     <div class="hp" aria-hidden="true"><label>Non compilare <input type="text" name="website" tabindex="-1" autocomplete="off" /></label></div>
     <input type="hidden" name="ts" value="" />
@@ -155,9 +155,8 @@ const comuni = [
         fieldError(name, ok ? '' : messages[name]);
         if (!ok && !first) first = el;
       }
-      const humanOk = human ? human.check(!first) : true;
       if (first) first.focus();
-      return !first && humanOk;
+      return !first;
     };
 
     form.addEventListener('input', (e) => {
@@ -172,17 +171,18 @@ const comuni = [
       e.preventDefault();
       status.hidden = true;
       if (!validate()) return;
+      // Finestra «Non sono un robot»: il modulo parte solo dopo la verifica
+      if (human && !(await human.verify())) return;
       btn.disabled = true;
       label.textContent = 'Invio in corso…';
       try {
-        await human?.ready();
         const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' } });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           const errors = (data.errors || {}) as Record<string, string>;
           Object.entries(errors).forEach(([k, v]) => k !== 'hc' && fieldError(k, v));
           // La verifica vale una volta sola: se il server l'ha già usata va rifatta
-          if (!data.errors || errors.hc) human?.reset(errors.hc || '');
+          if (!data.errors || errors.hc) human?.reset();
           throw new Error(data.error || 'Invio non riuscito. Riprova o chiamaci.');
         }
         track('generate_lead', { form: 'preventivo', service: (form.elements.namedItem('service') as HTMLSelectElement).value });
